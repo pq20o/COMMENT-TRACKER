@@ -1,0 +1,124 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMMENT TRACKER</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#0b1020;color:#f1f5f9;
+ font-family:Arial,sans-serif;min-height:100vh;
+ padding:25px 16px;
+}
+.container{max-width:650px;margin:auto}
+header{text-align:center;padding:35px 0}
+.logo{
+ width:65px;height:65px;border-radius:20px;
+ background:linear-gradient(135deg,#2563eb,#06b6d4);
+ display:grid;place-items:center;font-size:30px;
+ margin:auto auto 15px;
+}
+h1{font-size:27px;margin:8px 0}
+.subtitle{color:#94a3b8;font-size:14px}
+.card{
+ background:#151d30;border:1px solid #29344b;
+ border-radius:18px;padding:22px;margin-bottom:18px;
+}
+label{display:block;margin:17px 0 9px;font-size:14px}
+input{
+ width:100%;padding:15px;border-radius:11px;
+ border:1px solid #34425c;background:#0c1426;
+ color:white;font-size:14px;outline:none;
+}
+input:focus{border-color:#3b82f6}
+.platforms{display:flex;gap:10px;margin-top:15px}
+.platform{
+ flex:1;padding:13px;border-radius:11px;
+ background:#0c1426;border:1px solid #34425c;
+ text-align:center;color:#cbd5e1;
+}
+.platform.active{border-color:#3b82f6;color:#60a5fa}
+button{
+ width:100%;padding:16px;border:0;border-radius:12px;
+ background:linear-gradient(100deg,#2563eb,#0891b2);
+ color:white;font-size:16px;font-weight:bold;
+ margin-top:22px;cursor:pointer;
+}
+button:disabled{opacity:.5}
+.note{font-size:12px;color:#94a3b8;line-height:1.8}
+.results{display:none}
+.stat{
+ background:#0c1426;padding:20px;border-radius:13px;
+ text-align:center;margin-top:15px;
+}
+.number{font-size:32px;color:#38bdf8;font-weight:bold}
+.comment{
+ padding:14px 0;border-bottom:1px solid #29344b;
+ line-height:1.8;font-size:14px;
+}
+footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+ <div class="logo">💬</div>
+ <h1>COMMENT TRACKER</h1>
+ <div class="subtitle">منصة تحليل واستخراج التعليقات</div>
+</header>
+
+<div class="card">
+ <h3>ابدأ تحليل التعليقات</h3>
+ <label>اختر المنصة</label>
+ <div class="platforms">
+  <div class="platform active" id="ig" onclick="choose('instagram')">📸 Instagram</div>
+  <div class="platform" id="fb" onclick="choose('facebook')">🔵 Facebook</div>
+ </div>
+
+ <label for="post">رابط المنشور</label>
+ <input id="post" placeholder="ضع رابط المنشور هنا">
+
+ <label for="username">اسم المستخدم المستهدف</label>
+ <input id="username" placeholder="@username" dir="ltr">
+
+ <button id="analyze" onclick="analyze()">تحليل التعليقات</button>
+ <p class="note">
+ يجب أن يكون المنشور وحساب Meta مرتبطين بصلاحيات تسمح بالوصول إلى التعليقات.
+ </p>
+</div>
+
+<div class="card results" id="results">
+ <h3>نتائج التحليل</h3>
+ <div class="stat">
+  <div class="number" id="count">0</div>
+  <div>عدد التعليقات المطابقة</div>
+ </div>
+ <div id="comments"></div>
+</div>
+
+<footer>COMMENT TRACKER © 2026</footer>
+</div>
+
+<script>
+let platform='instagram';
+
+function choose(value){
+ platform=value;
+ document.getElementById('ig').classList.toggle('active',value==='instagram');
+ document.getElementById('fb').classList.toggle('active',value==='facebook');
+}
+
+async function analyze(){
+ const post=document.getElementById('post').value.trim();
+ const username=document.getElementById('username').value.trim();
+ if(!post||!username){
+  alert('يرجى إدخال رابط المنشور واسم المستخدم');
+  return;
+ }
+ alert('واجهة الموقع جاهزة. سيتم ربط محرك استخراج التعليقات في المرحلة التالية.');
+}
+</script>
+</body>
+</html>
