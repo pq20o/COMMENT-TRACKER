@@ -5,12 +5,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>COMMENT TRACKER</title>
+
 <style>
 *{box-sizing:border-box}
 body{
  margin:0;background:#0b1020;color:#f1f5f9;
- font-family:Arial,sans-serif;min-height:100vh;
- padding:25px 16px;
+ font-family:Arial,sans-serif;min-height:100vh;padding:25px 16px;
 }
 .container{max-width:650px;margin:auto}
 header{text-align:center;padding:35px 0}
@@ -27,12 +27,12 @@ h1{font-size:27px;margin:8px 0}
  border-radius:18px;padding:22px;margin-bottom:18px;
 }
 label{display:block;margin:17px 0 9px;font-size:14px}
-input{
+input,select{
  width:100%;padding:15px;border-radius:11px;
  border:1px solid #34425c;background:#0c1426;
  color:white;font-size:14px;outline:none;
 }
-input:focus{border-color:#3b82f6}
+input:focus,select:focus{border-color:#3b82f6}
 .platforms{display:flex;gap:10px;margin-top:15px}
 .platform{
  flex:1;padding:13px;border-radius:11px;
@@ -40,6 +40,7 @@ input:focus{border-color:#3b82f6}
  text-align:center;color:#cbd5e1;
 }
 .platform.active{border-color:#3b82f6;color:#60a5fa}
+.platform.disabled{opacity:.45}
 button{
  width:100%;padding:16px;border:0;border-radius:12px;
  background:linear-gradient(100deg,#2563eb,#0891b2);
@@ -48,6 +49,7 @@ button{
 }
 button:disabled{opacity:.5}
 .note{font-size:12px;color:#94a3b8;line-height:1.8}
+.status{font-size:13px;color:#93c5fd;margin-top:12px;line-height:1.7}
 .results{display:none}
 .stat{
  background:#0c1426;padding:20px;border-radius:13px;
@@ -56,13 +58,20 @@ button:disabled{opacity:.5}
 .number{font-size:32px;color:#38bdf8;font-weight:bold}
 .comment{
  padding:14px 0;border-bottom:1px solid #29344b;
- line-height:1.8;font-size:14px;
+ line-height:1.8;font-size:14px;overflow-wrap:anywhere;
 }
+.comment-user{
+ color:#7dd3fc;font-weight:bold;
+ direction:ltr;text-align:right;
+}
+.comment-date{font-size:11px;color:#94a3b8;margin-top:5px}
 footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
 </style>
 </head>
+
 <body>
 <div class="container">
+
 <header>
  <div class="logo">💬</div>
  <h1>COMMENT TRACKER</h1>
@@ -71,30 +80,40 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
 
 <div class="card">
  <h3>ابدأ تحليل التعليقات</h3>
- <label>اختر المنصة</label>
+
+ <label>المنصة</label>
  <div class="platforms">
-  <div class="platform active" id="ig" onclick="choose('instagram')">📸 Instagram</div>
-  <div class="platform" id="fb" onclick="choose('facebook')">🔵 Facebook</div>
+  <div class="platform active">📸 Instagram</div>
+  <div class="platform disabled">🔵 Facebook — قريباً</div>
  </div>
 
- <label for="post">رابط المنشور</label>
- <input id="post" placeholder="ضع رابط المنشور هنا">
+ <label for="post">اختر المنشور</label>
+ <select id="post" disabled>
+  <option value="">جاري تحميل المنشورات...</option>
+ </select>
 
  <label for="username">اسم المستخدم المستهدف</label>
  <input id="username" placeholder="@username" dir="ltr">
 
  <button id="analyze" onclick="analyze()">تحليل التعليقات</button>
+
+ <div class="status" id="status">
+ يتم الاتصال بحساب إنستغرام...
+ </div>
+
  <p class="note">
- يجب أن يكون المنشور وحساب Meta مرتبطين بصلاحيات تسمح بالوصول إلى التعليقات.
+ اختر أحد منشورات حسابك، ثم اكتب اسم المستخدم مع @ للبحث عن تعليقاته.
  </p>
 </div>
 
 <div class="card results" id="results">
  <h3>نتائج التحليل</h3>
+
  <div class="stat">
   <div class="number" id="count">0</div>
   <div>عدد التعليقات المطابقة</div>
  </div>
+
  <div id="comments"></div>
 </div>
 
@@ -102,23 +121,213 @@ footer{text-align:center;color:#64748b;font-size:12px;padding:25px}
 </div>
 
 <script>
-let platform='instagram';
+const API_URL = "https://script.google.com/macros/s/AKfycbz7Kz3nSvcvTjAwpbP01pxeW3yEGBX2-XB5ZiiHP53D_esCLhWA76fOqX5TymULgM1VIA/exec";
 
-function choose(value){
- platform=value;
- document.getElementById('ig').classList.toggle('active',value==='instagram');
- document.getElementById('fb').classList.toggle('active',value==='facebook');
+function jsonp(params){
+ return new Promise((resolve,reject)=>{
+
+  const callback = "ctcb_" + Date.now() + "_" +
+                   Math.floor(Math.random()*100000);
+
+  const script = document.createElement("script");
+  let finished = false;
+
+  const cleanup = ()=>{
+   if(finished) return;
+   finished = true;
+   delete window[callback];
+   script.remove();
+  };
+
+  const timer = setTimeout(()=>{
+   cleanup();
+   reject(new Error("انتهت مهلة الاتصال. حاول مرة أخرى."));
+  },30000);
+
+  window[callback] = data=>{
+   clearTimeout(timer);
+   cleanup();
+   resolve(data);
+  };
+
+  script.onerror = ()=>{
+   clearTimeout(timer);
+   cleanup();
+   reject(new Error("تعذر الاتصال بالخدمة."));
+  };
+
+  params.callback = callback;
+
+  script.src = API_URL + "?" +
+               new URLSearchParams(params).toString();
+
+  document.body.appendChild(script);
+ });
+}
+
+function showStatus(message){
+ document.getElementById("status").textContent=message;
+}
+
+async function loadPosts(){
+
+ const select=document.getElementById("post");
+
+ try{
+
+  const data=await jsonp({action:"posts"});
+
+  if(!data.success)
+   throw new Error(data.error || "تعذر تحميل المنشورات");
+
+  const posts=data.posts || [];
+
+  select.innerHTML="";
+
+  if(!posts.length){
+   select.add(new Option("لا توجد منشورات متاحة",""));
+   showStatus("لم يتم العثور على منشورات.");
+   return;
+  }
+
+  select.add(new Option("اختر المنشور",""));
+
+  posts.forEach(post=>{
+
+   const date=post.timestamp
+    ? new Date(post.timestamp).toLocaleDateString("ar-IQ")
+    : "";
+
+   const caption=(post.caption || "منشور بدون وصف")
+    .replace(/\s+/g," ").slice(0,75);
+
+   select.add(new Option(
+    (date ? date+" — " : "")+caption,
+    post.id
+   ));
+  });
+
+  select.disabled=false;
+
+  showStatus(
+   "تم تحميل "+posts.length+
+   " منشوراً بنجاح. اختر المنشور."
+  );
+
+ }catch(error){
+
+  select.innerHTML="";
+  select.add(new Option("تعذر تحميل المنشورات",""));
+
+  showStatus("خطأ: "+error.message);
+ }
 }
 
 async function analyze(){
- const post=document.getElementById('post').value.trim();
- const username=document.getElementById('username').value.trim();
- if(!post||!username){
-  alert('يرجى إدخال رابط المنشور واسم المستخدم');
+
+ const mediaId=document.getElementById("post").value;
+ const username=document.getElementById("username").value.trim();
+
+ const button=document.getElementById("analyze");
+ const results=document.getElementById("results");
+
+ if(!mediaId){
+  alert("يرجى اختيار المنشور أولاً");
   return;
  }
- alert('واجهة الموقع جاهزة. سيتم ربط محرك استخراج التعليقات في المرحلة التالية.');
+
+ if(!username || !username.startsWith("@") || username.length<2){
+  alert("يرجى كتابة اسم المستخدم مع @");
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent="جارٍ تحليل التعليقات...";
+
+ showStatus("يتم البحث عن تعليقات "+username+"...");
+
+ results.style.display="none";
+
+ try{
+
+  const data=await jsonp({
+   action:"search",
+   mediaId:mediaId,
+   username:username
+  });
+
+  if(!data.success)
+   throw new Error(data.error || "حدث خطأ أثناء البحث");
+
+  const comments=data.comments || [];
+
+  document.getElementById("count").textContent=
+   data.total ?? comments.length;
+
+  const container=document.getElementById("comments");
+  container.replaceChildren();
+
+  if(!comments.length){
+
+   const empty=document.createElement("p");
+   empty.className="note";
+   empty.textContent=
+    "لم يتم العثور على تعليقات مطابقة لهذا المستخدم.";
+
+   container.appendChild(empty);
+
+  }else{
+
+   comments.forEach(item=>{
+
+    const wrapper=document.createElement("div");
+    wrapper.className="comment";
+
+    const user=document.createElement("div");
+    user.className="comment-user";
+    user.textContent=item.username
+     ? "@"+item.username.replace(/^@/,"")
+     : username;
+
+    const body=document.createElement("div");
+    body.textContent=item.text || "";
+
+    wrapper.append(user,body);
+
+    if(item.timestamp){
+
+     const date=document.createElement("div");
+     date.className="comment-date";
+
+     const parsed=new Date(item.timestamp);
+
+     date.textContent=isNaN(parsed.getTime())
+      ? item.timestamp
+      : parsed.toLocaleString("ar-IQ");
+
+     wrapper.appendChild(date);
+    }
+
+    container.appendChild(wrapper);
+   });
+  }
+
+  results.style.display="block";
+  showStatus("اكتمل التحليل بنجاح.");
+
+ }catch(error){
+
+  showStatus("خطأ: "+error.message);
+  alert("تعذر إكمال التحليل: "+error.message);
+
+ }finally{
+
+  button.disabled=false;
+  button.textContent="تحليل التعليقات";
+ }
 }
+
+loadPosts();
 </script>
 </body>
 </html>
